@@ -16,17 +16,18 @@ export const AXES: Axe[] = [
 ]
 export const AXE = Object.fromEntries(AXES.map(a => [a.id, a])) as Record<string, Axe>
 export const TUNINGS: Record<string, { name: string; off: number[] }> = { std: { name: 'Standard', off: [0, 0, 0, 0, 0, 0] }, dropd: { name: 'Drop D', off: [-2, 0, 0, 0, 0, 0] }, half: { name: 'Half step down', off: [-1, -1, -1, -1, -1, -1] }, openg: { name: 'Open G', off: [-2, -2, 0, 0, 0, -2] }, dadgad: { name: 'DADGAD', off: [-2, 0, 0, 0, -2, -2] } }
-export interface FretSet { axe: string; tuning: string; capo: number; pickup: number; tone: number; tech: Tech; noise: number }
+export interface FretSet { axe: string; tuning: string; capo: number; pickup: number; tone: number; tech: Tech; noise: number; /** The knob on the instrument, before the amplifier. */ volume?: number; /** How far each tuning peg is turned, in semitones. */ pegs?: number[] }
 export const fretDefaults = (kind: 'guitar' | 'bass'): FretSet => ({ axe: kind === 'guitar' ? 'emily' : 'jazz', tuning: 'std', capo: 0, pickup: .5, tone: 1, tech: kind === 'guitar' ? 'pick' : 'finger', noise: .6 })
-interface Str { v?: Voice; n: number; fret: number; bend: number; base: number; at: number; tech: Tech; vel: number; vg?: GainNode }
+interface Str { v?: Voice; n: number; fret: number; bend: number; base: number; at: number; tech: Tech; vel: number; peg: number; vg?: GainNode }
 
 export class Fretted {
   bank: Bank | null = null; strs: Str[]; tuning: number[]; private bus: GainNode; private tone: BiquadFilterNode; private pk: BiquadFilterNode; private lfo: OscillatorNode; private lg: GainNode; bar = 0; vibV = 0
   constructor(public c: BaseAudioContext, public out: AudioNode, public set: FretSet, public kind: 'guitar' | 'bass') {
-    const t = kind === 'guitar' ? GUITAR : BASS; this.tuning = [...t]; this.strs = t.map(() => ({ n: 0, fret: -1, bend: 0, base: 0, at: 0, tech: 'pick', vel: 0 })); this.bus = c.createGain(); this.tone = c.createBiquadFilter(); this.tone.type = 'lowpass'; this.tone.Q.value = .5; this.pk = c.createBiquadFilter(); this.pk.type = 'peaking'; this.pk.Q.value = .8; this.bus.connect(this.pk).connect(this.tone).connect(out)
+    const t = kind === 'guitar' ? GUITAR : BASS; this.tuning = [...t]; this.strs = t.map(() => ({ n: 0, fret: -1, bend: 0, base: 0, at: 0, tech: 'pick', vel: 0, peg: 0 })); this.bus = c.createGain(); this.tone = c.createBiquadFilter(); this.tone.type = 'lowpass'; this.tone.Q.value = .5; this.pk = c.createBiquadFilter(); this.pk.type = 'peaking'; this.pk.Q.value = .8; this.bus.connect(this.pk).connect(this.tone).connect(out)
     this.lfo = c.createOscillator(); this.lfo.frequency.value = 5.6; this.lg = c.createGain(); this.lg.gain.value = 0; this.lfo.connect(this.lg); this.lfo.start(); this.apply()
   }
-  apply() { const s = this.set, base = this.kind === 'guitar' ? GUITAR : BASS, off = TUNINGS[s.tuning]?.off ?? TUNINGS.std.off; this.tuning = base.map((n, i) => n + (this.kind === 'guitar' ? off[i] : s.tuning === 'dropd' && i === 0 ? -2 : s.tuning === 'half' ? -1 : 0) + s.capo); const t = this.c.currentTime; this.tone.frequency.setTargetAtTime(500 * 38 ** s.tone, t, .02); this.pk.frequency.setTargetAtTime(this.kind === 'guitar' ? 400 + s.pickup * 2600 : 200 + s.pickup * 1300, t, .02); this.pk.gain.setTargetAtTime(3.5, t, .02) }
+  apply() { const s = this.set, base = this.kind === 'guitar' ? GUITAR : BASS, off = TUNINGS[s.tuning]?.off ?? TUNINGS.std.off; this.tuning = base.map((n, i) => n + (this.kind === 'guitar' ? off[i] : s.tuning === 'dropd' && i === 0 ? -2 : s.tuning === 'half' ? -1 : 0) + s.capo); const t = this.c.currentTime; this.tone.frequency.setTargetAtTime(500 * 38 ** s.tone, t, .02); this.pk.frequency.setTargetAtTime(this.kind === 'guitar' ? 400 + s.pickup * 2600 : 200 + s.pickup * 1300, t, .02); this.pk.gain.setTargetAtTime(3.5, t, .02); this.bus.gain.setTargetAtTime((s.volume ?? 1) ** 1.8, t, .02)
+    this.strs.forEach((st, i) => { const p = s.pegs?.[i] ?? 0; if (p !== st.peg) { st.base += (p - st.peg) * 100; st.peg = p; if (st.v && !st.v.done) st.v.src.detune.setTargetAtTime(st.base + (st.bend + this.bar) * 100, t, .02) } }) }
   async load() { this.apply(); this.bank = await loadBank(AXE[this.set.axe]?.bank ?? AXES[0].bank) }
   async ready() { await this.load(); await this.bank!.ready }
   /** pos: where along the string it is plucked, 0 near the neck, 1 at the bridge. */
@@ -42,7 +43,7 @@ export class Fretted {
     else if (tech === 'slap') { cut = 19500; gain *= 1.15; lay = Math.max(.8, v); this.noise('slapnoise', at, .3 * v) } else if (tech === 'pop') { cut = 19500; hp = 180; gain *= 1.15; lay = 1 } else if (tech === 'finger') cut = Math.min(cut, 2600 + 9000 * v)
     const z: Zone | null = choose(b, art, lay, note) ?? choose(b, 's', lay, note); if (!z) return false
     rate = 2 ** ((note - z.n!) / 12); const vo = play(this.c, z, this.pluckEq(pos, tech, at), { at, gain, rate, cut, hp, attack, skip }); if (tech === 'mute' && art === 's') vo.stop(at + .12 + .1 * v, .22)
-    Object.assign(st, { v: vo, n, fret, bend: 0, base: 0, at, tech, vel: v }); if (this.bar) vo.src.detune.setValueAtTime(this.bar * 100, at); this.lg.connect(vo.src.detune); return true
+    Object.assign(st, { v: vo, n, fret, bend: 0, base: st.peg * 100, at, tech, vel: v }); if (this.bar || st.peg) vo.src.detune.setValueAtTime((this.bar + st.peg) * 100, at); this.lg.connect(vo.src.detune); return true
   }
   /** Near the bridge the string is stiff and bright; over the neck it is round. */
   private pluckEq(pos: number, tech: Tech, at: number): AudioNode { const d = (pos - .45) * (tech === 'slap' ? .3 : 1); if (Math.abs(d) < .04 && tech !== 'slap' && tech !== 'pop') return this.bus; const lo = this.c.createBiquadFilter(), hi = this.c.createBiquadFilter(); lo.type = 'lowshelf'; hi.type = 'highshelf'; lo.frequency.value = 260; hi.frequency.value = 1900; lo.gain.setValueAtTime(-d * 13 + (tech === 'slap' ? 4 : 0), at); hi.gain.setValueAtTime(d * 13 + (tech === 'slap' || tech === 'pop' ? 6 : 0), at); lo.connect(hi).connect(this.bus); return lo }

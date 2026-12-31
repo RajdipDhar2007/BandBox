@@ -57,8 +57,8 @@ It is for anyone who wants to play. You can make a good sound in the first ten s
 |---|---|
 | **Drums** | 38 pieces in six kits: Studio rock, Vintage 24″, Jazz, Brushes, Mallets and Electronic, with eight snares to swap in. Centre, edge, rimshot, sidestick and buzz on the snare. Tip, bow, edge and **bell** on the cymbals. Hold a cymbal to **choke** it. The hi-hat pedal moves smoothly from closed to open. The sticks land exactly where you hit. **Every drum is labelled with its key**, and a key map shows the whole keyboard. You can tune each piece. |
 | **Keys** | 88 keys and 30 sounds: grand, upright and electric pianos, organs, harpsichord, strings, brass, sax, flute, harp, mallets, synths and more. Sustain, soft and sostenuto pedals, **string resonance**, pitch bend and **vibrato**. Layer two sounds, or split the keyboard. **The front panel works**: turn its twelve knobs, press its six buttons, and pick sounds on its touch screen. |
-| **Guitar** | Two electrics and an acoustic. Pick, fingers, palm mute, harmonics, slides and hammer-ons, string bends, vibrato and a whammy bar. Five tunings. Down and up strums ring one string after another. |
-| **Bass** | Jazz, modern, flatwound and upright. Fingers, pick, slap and pop. |
+| **Guitar** | Two electrics and an acoustic. Pick, fingers, palm mute, harmonics, slides and hammer-ons, string bends, vibrato and a whammy bar. Five tunings. Down and up strums ring one string after another. **Everything on it moves**: volume, tone and gain knobs, the pickup switch, the whammy bar and all six tuning pegs. |
+| **Bass** | Jazz, modern, flatwound and upright. Fingers, pick, slap and pop. Working volume, blend and tone knobs, and four tuning pegs. |
 
 **How hard you play matters.** MIDI keys and pads, and screens or pens that feel pressure, send their own strength. With a mouse or finger, piano keys get louder towards the front edge. Hold `Shift` for full force, and set your normal strength in Settings.
 
