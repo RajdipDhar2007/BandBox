@@ -34,6 +34,19 @@ export const SNARES = [{ id: 'std', name: '14″ main' }, { id: 'tight', name: '
 export interface DrumSet { kit: string; snare: string; tune: number; decay: number; levels?: Record<string, number>; tunes?: Record<string, number> }
 export const drumDefaults = (): DrumSet => ({ kit: 'rock', snare: 'std', tune: 0, decay: 1, levels: {}, tunes: {} })
 
+/** The electronic cymbals. Each has its own metal (partials and pitch), filter, wash and length, so no two sound alike. */
+interface Metal { f: number; parts: number[]; cut: number; ml: number; nf: number; nq: number; nt: BiquadFilterType; nl: number; len: number; ping?: number; sizzle?: number; drop?: number; bursts?: number }
+const METAL: Record<string, Metal> = {
+  hat: { f: 330, parts: [1, 1.48, 1.8, 2.55, 2.63, 3.9], cut: 8200, ml: .5, nf: 9500, nq: .6, nt: 'highpass', nl: .58, len: .05 },
+  crash1: { f: 410, parts: [1, 1.34, 1.79, 2.12, 2.71, 3.37], cut: 4600, ml: .17, nf: 7600, nq: .5, nt: 'bandpass', nl: .75, len: 1.7 },
+  crash2: { f: 262, parts: [1, 1.41, 1.67, 2.24, 2.9, 3.61], cut: 1700, ml: .15, nf: 2700, nq: .7, nt: 'bandpass', nl: .75, len: 2.5, sizzle: .16 },
+  splash: { f: 720, parts: [1, 1.27, 1.62, 2.09, 2.48], cut: 6200, ml: .3, nf: 8200, nq: .9, nt: 'bandpass', nl: .8, len: .36 },
+  china: { f: 176, parts: [1, 1.09, 1.52, 1.71, 2.37, 2.93, 4.1], cut: 750, ml: .17, nf: 1700, nq: .8, nt: 'bandpass', nl: .8, len: .85, drop: 1.35 },
+  ride: { f: 505, parts: [1, 1.5, 2.67], cut: 6800, ml: .2, nf: 7200, nq: .7, nt: 'bandpass', nl: .3, len: 1.5, ping: 2950 },
+  ride2: { f: 348, parts: [1, 1.44, 2.31], cut: 4600, ml: .2, nf: 4800, nq: .8, nt: 'bandpass', nl: .32, len: 1.9, ping: 1980, sizzle: .2 },
+  stack: { f: 236, parts: [1, 1.23, 1.94, 2.6], cut: 1500, ml: .2, nf: 2600, nq: 1.1, nt: 'bandpass', nl: 1.1, len: .13, bursts: 3 },
+}
+
 export class Drums {
   banks: Bank[] = []; snares: Bank | null = null; perc: Bank | null = null; rock: Bank | null = null; live = new Map<string, Voice[]>(); hat = 0
   constructor(public c: BaseAudioContext, public out: AudioNode, public set: DrumSet) {}
@@ -99,7 +112,21 @@ export class Drums {
     if (id === 'kick') { tone(150, 48, .06, .75 * D, .95); tone(320, 98, .035, .22 * D, .3); hiss(3000, 1, .012, .4) }
     else if (id === 'snare') { if (z === 'sidestick' || z === 'rim' || z === 'shell') { tone(1700, 1650, .01, .05, .4, 'triangle'); hiss(1500, 2, .03, .3, 'bandpass') } else { tone(240, 185, .03, .16 * D, .5); tone(410, 330, .03, .1, .25); hiss(1400, .6, .24 * D, .5) } }
     else if (/tom|floor/.test(id)) { const f = { tom1: 210, tom2: 170, tom3: 140, floor1: 105, floor2: 82 }[id]!; tone(f * 1.5, f, .07, .5 * D, .7); hiss(900, .7, .04, .12) }
-    else { const len = id === 'hat' ? (z === 'pedal' ? .05 : .05 + this.hat * .55) : id.startsWith('ride') ? 1 : id === 'splash' || id === 'stack' ? .4 : 1.6; const metal = [205, 304, 369, 522, 540, 800]; const e = c.createGain(), b = c.createBiquadFilter(); b.type = 'highpass'; b.frequency.value = z === 'bell' ? 2500 : 7000; e.gain.setValueAtTime(A * .22, at); e.gain.exponentialRampToValueAtTime(.0004, at + len); for (const m of metal) { const o = c.createOscillator(); o.type = 'square'; o.frequency.value = m * 1.6 * k; o.connect(b); o.start(at); o.stop(at + len + .02) } b.connect(e).connect(g); const n = hiss(7500, .5, len, .3); this.live.set(id, [{ ...n, stop: (t: number, r: number) => { n.stop(t, r); e.gain.cancelScheduledValues(t); e.gain.setTargetAtTime(0, t, r / 4) } } as any]) }
+    else {
+      const m = { ...METAL[id] }, bell = z === 'bell', soft = z === 'bow' || z === 'tip', ends: ((t: number, r: number) => void)[] = []
+      if (id === 'hat') { m.len = z === 'pedal' ? .045 : z === 'splash' ? .35 : .05 + this.hat * .6; if (z === 'pedal') { m.cut = 4200; m.nf = 5200 } else if (soft) m.nl *= .7 }
+      const len = m.len * (bell ? .8 : soft && id !== 'hat' ? .75 : 1) * Math.min(1.4, .4 + D * .6), fade = (e: GainNode) => ends.push((t, r) => { const q = e.gain; if (q.cancelAndHoldAtTime) q.cancelAndHoldAtTime(t); else { const now = q.value; q.cancelScheduledValues(t); q.setValueAtTime(now, t) } q.setTargetAtTime(0, t, r / 4) })
+      // the metal: clashing square waves behind a filter
+      const e = c.createGain(), hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = bell ? 1400 : m.cut; hp.Q.value = .9; const mv = m.ml * (bell ? .5 : soft ? .7 : 1); e.gain.setValueAtTime(A * mv, at); e.gain.exponentialRampToValueAtTime(A * mv * .3, at + len * .22); e.gain.exponentialRampToValueAtTime(.0004, at + len); hp.connect(e).connect(g); fade(e)
+      for (const r of m.parts) { const o = c.createOscillator(); o.type = 'square'; o.frequency.setValueAtTime(m.f * r * k * (m.drop ?? 1), at); if (m.drop) o.frequency.exponentialRampToValueAtTime(m.f * r * k, at + .09); o.connect(hp); o.start(at); o.stop(at + len + .02) }
+      // the ping of the stick: clear on a ride, a real note on any bell
+      const ping = bell ? (m.ping || m.f * 2.2) * .62 : m.ping; if (ping) for (const [r, q] of bell ? [[1, .34], [1.504, .24], [2.76, .1]] : [[1, .3], [1.47, .14]]) { const o = c.createOscillator(), pe = c.createGain(), pl = bell ? Math.max(.7, len) : len * .5; o.type = 'triangle'; o.frequency.value = ping * r * k; pe.gain.setValueAtTime(A * q, at); pe.gain.exponentialRampToValueAtTime(.0004, at + pl); o.connect(pe).connect(g); o.start(at); o.stop(at + pl + .02); fade(pe) }
+      // the wash
+      const wash = (d: number, l: number, f: number, q: number, a: number, type: BiquadFilterType, flutter = 0) => { const n = c.createBufferSource(), nb = c.createBiquadFilter(), ne = c.createGain(); n.buffer = this.noise!; n.loop = true; nb.type = type; nb.frequency.value = f; nb.Q.value = q; ne.gain.setValueAtTime(0, at); ne.gain.setValueAtTime(A * a, at + d); ne.gain.exponentialRampToValueAtTime(.0004, at + d + l); n.connect(nb); if (flutter) { const am = c.createGain(), lf = c.createOscillator(), lg = c.createGain(); am.gain.value = .5; lf.type = 'square'; lf.frequency.value = flutter; lg.gain.value = .5; lf.connect(lg).connect(am.gain); lf.start(at); lf.stop(at + d + l + .02); nb.connect(am).connect(ne) } else nb.connect(ne); ne.connect(g); n.start(at, Math.random()); n.stop(at + d + l + .02); fade(ne) }
+      if (!bell) { if (m.bursts) for (let i = 0; i < m.bursts; i++) wash(i * .017, len * (i === m.bursts - 1 ? 1 : .3), m.nf, m.nq, m.nl, m.nt); else wash(0, len, m.nf, m.nq, m.nl * (soft && id !== 'hat' ? .45 : 1), m.nt) }
+      if (m.sizzle) wash(.02, len * 1.15, 9500, .7, m.sizzle, 'highpass', 31)
+      const end = at + len * 1.2 + .1, old = (this.live.get(id) ?? []).filter(x => x.end > at); if (old.length > 3) old.shift()!.stop(at, .1); this.live.set(id, [...old, { stop: (t: number, r: number) => ends.forEach(f => f(t, r)), done: false, end } as any as Voice])
+    }
     return true
   }
   stop(at: number) { for (const k of this.live.keys()) this.cut(k, at, .12) }
