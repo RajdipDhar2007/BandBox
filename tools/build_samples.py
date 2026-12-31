@@ -2,14 +2,14 @@
 
     py -3.13 tools/build_samples.py [pack ...]
 
-Each pack is one file: u32 header length, JSON header, then MP3 blobs. Downloads are cached in P:/backline-src/cache.
+Each pack is one file: u32 header length, JSON header, then MP3 blobs. Downloads are cached in P:/bandbox-src/cache.
 """
 import json, os, re, struct, subprocess, sys, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
 
-SRC = Path(os.environ.get("BACKLINE_SRC", "P:/backline-src")); CACHE = SRC / "cache"; TREES = SRC / "trees"
+SRC = Path(os.environ.get("BANDBOX_SRC", "P:/bandbox-src")); CACHE = SRC / "cache"; TREES = SRC / "trees"
 OUT = Path(__file__).resolve().parent.parent / "public" / "samples"; OUT.mkdir(parents=True, exist_ok=True)
 SR = 44100
 REPO = {"rusty": "sfzinstruments/karoryfer.big-rusty-drums", "swirly": "sfzinstruments/karoryfer.swirly-drums", "franken": "sfzinstruments/karoryfer.frankensnare",
