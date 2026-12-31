@@ -1,6 +1,6 @@
 # Credits
 
-The code is MIT licensed. The recordings and textures come from people who gave their work to everyone. All recordings were trimmed, level-matched, re-tuned where needed and re-encoded as MP3 for the web by `tools/build_samples.py`.
+The code is MIT licensed. The recordings in `public/samples` keep the licences below. The recordings and textures come from people who gave their work to everyone. All recordings were trimmed, level-matched, re-tuned where needed and re-encoded as MP3 for the web by `tools/build_samples.py`.
 
 | Sounds | Made by | Licence |
 |---|---|---|
