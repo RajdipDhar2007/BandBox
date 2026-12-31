@@ -88,3 +88,9 @@ body[data-place=show] .page.free:not(.away):not(.min){background:linear-gradient
 .sing{position:fixed;right:18px;bottom:104px;z-index:25;width:min(370px,calc(100vw - 24px));max-height:calc(100dvh - 180px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px 16px;display:grid;gap:11px;box-shadow:0 18px 60px #000a}.sing header{display:flex;justify-content:space-between;align-items:center}.sing h2{font:800 25px/1 var(--disp);margin:0}.sing .note{margin:0}.sing .knobs{margin:0}
 body[data-hover=mic] .home a[data-k=mic]{color:var(--amber)}
 .shelves input[type=search]{flex:1 1 210px;min-width:180px;max-width:340px;height:40px;padding:0 13px;border-radius:10px;border:1px solid var(--line);background:#0006;color:inherit;font:inherit}.shelves input[type=search]:focus-visible{outline:2px solid var(--amber);outline-offset:2px}.shelves .seg{flex-wrap:wrap;height:auto}.shelves{flex-wrap:wrap}h4{margin:16px 0 8px;font:750 19px/1.1 var(--disp);color:var(--dim)}
+/* A scroll bar you can see and grab on the long pages and lists. */
+.learnbody,.showbody,.sheet .body{scrollbar-width:auto}.showbody,.learnbody{scrollbar-gutter:stable}
+:is(.learnbody,.showbody,.sheet .body)::-webkit-scrollbar{width:16px;height:16px}:is(.learnbody,.showbody,.sheet .body)::-webkit-scrollbar-track{background:#ffffff14;border-radius:8px}:is(.learnbody,.showbody,.sheet .body)::-webkit-scrollbar-thumb{background:var(--amber);border-radius:8px;border:3px solid #1d1813;min-height:56px}:is(.learnbody,.showbody,.sheet .body)::-webkit-scrollbar-thumb:hover{border-width:1px}
+@supports not selector(::-webkit-scrollbar){.learnbody,.showbody,.sheet .body{scrollbar-color:var(--amber) #ffffff14}}
+@media(max-width:700px){:is(.learnbody,.showbody,.sheet .body)::-webkit-scrollbar{width:10px}:is(.learnbody,.showbody,.sheet .body)::-webkit-scrollbar-thumb{border-width:2px}}
+.page.free .showbody{scrollbar-gutter:auto}
