@@ -92,7 +92,7 @@ Your songs are saved in your own browser. Nothing is uploaded.
 <a name="show-time"></a>
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/art/title-show-still.webp"><img src="docs/art/title-show.webp" width="100%" alt="Show time"></picture>
 
-Choose a song, an instrument and one of four difficulty levels, then play it to a crowd that answers you. There are 12 songs, 8 well-known tunes and 4 written for BandBox, and you can perform your own recordings too. Half speed is there while you learn.
+Choose a song, an instrument and one of four difficulty levels, then play it to a crowd that answers you. There are **68 songs**: 56 well-known tunes, from nursery rhymes and folk songs to Mozart and holiday favourites, and 12 written for BandBox. Search them, pick a shelf or press **Surprise me**. You can perform your own recordings too. Half speed is there while you learn.
 
 **Sing too.** Tap the microphone at the front of the stage and your voice comes through the speakers, with room and echo. It stays on while you play any instrument.
 

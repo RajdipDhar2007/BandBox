@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CHORDS, detectChord, GUITAR, guitarShape, parseChord, SCALES, freq } from '../src/core/theory'
-import { arrange, checkSongs, jam, SONGS, STYLES } from '../src/studio/band'
+import { TONE } from '../src/audio/keys'
+import { arrange, checkSongs, jam, parseMel, SONGS, STYLES } from '../src/studio/band'
 import { GM, newProject, setProject, songEnd, commit, undo, redo, project } from '../src/studio/project'
 import { midiIn, midiOut, wav } from '../src/studio/io'
 import { toNotes } from '../src/studio/record'
@@ -18,6 +19,8 @@ describe('theory', () => {
 })
 describe('band', () => {
   it('has songs whose melody fits its chords, with at most a bar of rest at the end', () => checkSongs().forEach((s: any) => { expect(s.mel, s.id).toBeLessThanOrEqual(s.bars); expect(s.bars - s.mel, s.id).toBeLessThanOrEqual(4) }))
+  it('has a big songbook with no doubles, real sounds and full bars', () => { expect(SONGS.length).toBeGreaterThanOrEqual(60); expect(new Set(SONGS.map(s => s.id)).size).toBe(SONGS.length); expect(new Set(SONGS.map(s => s.name)).size).toBe(SONGS.length); for (const s of SONGS) { expect(TONE[s.lead], `${s.id} ${s.lead}`).toBeTruthy(); expect(STYLES.some(x => x.id === s.style), s.id).toBe(true); expect(s.cat, s.id).toBeTruthy() } expect(checkSongs().filter(c => c.wrong.length).map(c => [c.id, ...c.wrong])).toEqual([]) })
+  it('has melodies that sit on their chords', () => { for (const s of SONGS) { const bars = s.bars.split('|'), bpb = s.style === 'waltz' ? 3 : 4; let on = 0, all = 0; for (const n of parseMel(s.mel)) { const bar = bars[Math.floor(n.t / bpb + 1e-6)]?.split(' '); if (!bar) continue; const c = parseChord(bar[Math.min(bar.length - 1, Math.floor((n.t % bpb) / bpb * bar.length + 1e-6))]); all += n.d; if (c.type.tones.some(x => (c.root + x) % 12 === n.n % 12)) on += n.d } expect(on / all, `${s.id} melody on its chords`).toBeGreaterThan(.5) } })
   it('writes parts only with notes the instruments own', () => { for (const s of SONGS) { const p = arrange(s); expect(songEnd(p), s.id).toBeGreaterThan(30); for (const t of p.tracks) for (const c of t.clips) for (const n of c.notes ?? []) { expect(n.v).toBeGreaterThan(0); expect(n.v).toBeLessThanOrEqual(1); expect(n.d, `${s.id} ${t.name}`).toBeGreaterThan(0); if (t.kind === 'drums') expect(GM[n.n], `${s.id} drum ${n.n}`).toBeTruthy(); if (t.kind === 'guitar' || t.kind === 'bass') { expect(n.f, `${s.id} ${t.name}`).toBeGreaterThanOrEqual(0); expect(n.f).toBeLessThanOrEqual(22) } } } })
   it('can jam in every style', () => { for (const s of STYLES) { const p = jam(s); expect(p.tracks.filter(t => t.clips.length).length, s.id).toBeGreaterThanOrEqual(3) } })
 })
