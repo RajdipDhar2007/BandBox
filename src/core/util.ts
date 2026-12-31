@@ -37,7 +37,7 @@ export const interp = (x: number, xs: number[], ys: number[]) => { if (x <= xs[0
 const KEY = 'backline.v1'
 export const settings = Object.assign({
   bpm: 100, volume: .85, quality: 'auto' as 'auto' | 'high' | 'medium' | 'low', venue: 'arena', vel: .75, latency: 0, name: '', leftHanded: false, reducedFlash: matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
-  xp: 0, best: {} as Record<string, number>, stars: {} as Record<string, number>, done: {} as Record<string, number>, badges: {} as Record<string, number>, days: [] as string[], count: {} as Record<string, number>, seen: {} as Record<string, number>, met: {} as any, met2: null as any, chords: {} as Record<string, string[]>, daily: {} as Record<string, number>, showKeys: true,
+  xp: 0, best: {} as Record<string, number>, stars: {} as Record<string, number>, done: {} as Record<string, number>, badges: {} as Record<string, number>, days: [] as string[], count: {} as Record<string, number>, seen: {} as Record<string, number>, met: {} as any, met2: null as any, chords: {} as Record<string, string[]>, daily: {} as Record<string, number>, showKeys: true, drumKeys: true,
 }, (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') } catch { return {} } })())
 let t: any
 export const save = () => { clearTimeout(t); t = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(settings)) } catch { /* storage is full or blocked */ } }, 300) }

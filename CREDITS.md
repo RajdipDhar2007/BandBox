@@ -1,13 +1,15 @@
 # Credits
 
-The code is MIT licensed. The recordings in `public/samples` keep the licences below. The recordings and textures come from people who gave their work to everyone. All recordings were trimmed, level-matched, re-tuned where needed and re-encoded as MP3 for the web by `tools/build_samples.py`.
+The code is MIT licensed. The recordings in `public/samples` keep the licences below. The recordings and textures come from people who gave their work to everyone. All recordings were trimmed, level-matched, re-tuned where needed, mixed and equalised (drums), and re-encoded as MP3 for the web by `tools/build_samples.py`.
 
 | Sounds | Made by | Licence |
 |---|---|---|
 | Concert Grand | [Salamander Grand Piano V3](https://sfzinstruments.github.io/pianos/salamander/) by Alexander Holm | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | Stage 73 electric piano | [jRhodes3d](https://github.com/sfzinstruments/jlearman.jRhodes3d) by Jeff Learman | CC BY |
 | Reed 200 and Electric Grand | Wurlitzer EP200 and Yamaha CP80 by [Greg Sullivan](https://sfzinstruments.github.io/pianos/gs_epianos/) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
-| Rock kit, brushes, mallets, snare collection | Big Rusty Drums, Swirly Drums and Frankensnare by [Karoryfer Samples](https://shop.karoryfer.com/) | CC0 |
+| Studio rock kit: kick, snare, toms, hi-hat, main crash and rides | [DRSKit](https://drumgizmo.org/wiki/doku.php?id=kits:drskit) by [DrumGizmo.org](https://drumgizmo.org/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Studio rock kit: second and low floor toms | [MuldjordKit](https://drumgizmo.org/wiki/doku.php?id=kits:muldjordkit) by Lars Muldjord and [DrumGizmo.org](https://drumgizmo.org/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Vintage kit, brushes, mallets, extra cymbals, snare collection | Big Rusty Drums, Swirly Drums and Frankensnare by [Karoryfer Samples](https://shop.karoryfer.com/) | CC0 |
 | Electric and acoustic guitars, all four basses | [Karoryfer Samples](https://shop.karoryfer.com/) | CC0 |
 | Jazz kit and percussion | [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums) by Versilian Studios and Karoryfer Samples | CC0 |
 | Upright, harpsichord, pipe organ, mallets, harp, sax, harmonica, kalimba, FM piano | [VCSL](https://github.com/sgossner/VCSL) by Versilian Studios | CC0 |

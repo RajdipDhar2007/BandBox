@@ -55,8 +55,8 @@ It is for anyone who wants to play. You can make a good sound in the first ten s
 
 | Instrument | What you get |
 |---|---|
-| **Drums** | 38 pieces in five kits: Rock, Jazz, Brushes, Mallets and Electronic, with eight snares to swap in. Centre, edge, rimshot, sidestick and buzz on the snare. Tip, bow, edge and **bell** on the cymbals. Hold a cymbal to **choke** it. The hi-hat pedal moves smoothly from closed to open. You can tune each piece. |
-| **Keys** | 88 keys and 30 sounds: grand, upright and electric pianos, organs, harpsichord, strings, brass, sax, flute, harp, mallets, synths and more. Sustain, soft and sostenuto pedals, **string resonance**, pitch bend and **vibrato**. Layer two sounds, or split the keyboard. |
+| **Drums** | 38 pieces in six kits: Studio rock, Vintage 24″, Jazz, Brushes, Mallets and Electronic, with eight snares to swap in. Centre, edge, rimshot, sidestick and buzz on the snare. Tip, bow, edge and **bell** on the cymbals. Hold a cymbal to **choke** it. The hi-hat pedal moves smoothly from closed to open. The sticks land exactly where you hit. **Every drum is labelled with its key**, and a key map shows the whole keyboard. You can tune each piece. |
+| **Keys** | 88 keys and 30 sounds: grand, upright and electric pianos, organs, harpsichord, strings, brass, sax, flute, harp, mallets, synths and more. Sustain, soft and sostenuto pedals, **string resonance**, pitch bend and **vibrato**. Layer two sounds, or split the keyboard. **The front panel works**: turn its twelve knobs, press its six buttons, and pick sounds on its touch screen. |
 | **Guitar** | Two electrics and an acoustic. Pick, fingers, palm mute, harmonics, slides and hammer-ons, string bends, vibrato and a whammy bar. Five tunings. Down and up strums ring one string after another. |
 | **Bass** | Jazz, modern, flatwound and upright. Fingers, pick, slap and pop. |
 
@@ -67,7 +67,8 @@ It is for anyone who wants to play. You can make a good sound in the first ten s
 <a name="the-studio"></a>
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/art/title-record-still.webp"><img src="docs/art/title-record.webp" width="100%" alt="The studio"></picture>
 
-- **Record** any instrument with a count-in, or your voice and real instruments through a microphone.
+- **Record** any instrument with a count-in. Tap it right there in the studio, or use your computer keys or MIDI, and watch the take grow.
+- **Record my voice.** One button makes a voice track, opens the microphone and starts recording.
 - **Bring your own music.** Drop in an MP3, WAV, OGG, M4A or FLAC. Backline finds its tempo and you play over it. MIDI files open as editable parts.
 - **Keep that.** Played something good while you were not recording? One button turns the last thing you played into a part.
 - **Edit.** Cut, copy, loop, fade, and stretch time without changing the pitch. There is a piano roll with velocity, a drum grid, quantise, swing and humanise.
@@ -92,6 +93,8 @@ Your songs are saved in your own browser. Nothing is uploaded.
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/art/title-show-still.webp"><img src="docs/art/title-show.webp" width="100%" alt="Show time"></picture>
 
 Choose a song, an instrument and one of four difficulty levels, then play it to a crowd that answers you. There are 12 songs, 8 well-known tunes and 4 written for Backline, and you can perform your own recordings too. Half speed is there while you learn.
+
+**Sing too.** Tap the microphone at the front of the stage and your voice comes through the speakers, with room and echo. It stays on while you play any instrument.
 
 In **Run the lights** the rig is yours: flames, CO₂ jets, confetti, lasers, blackouts and the big screen. Play in a rehearsal room, a basement club, an arena or at a sunset festival.
 
@@ -143,7 +146,7 @@ tools/        builds the sound packs from the original recordings
 <a name="credits"></a>
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/art/title-credits-still.webp"><img src="docs/art/title-credits.webp" width="100%" alt="Credits"></picture>
 
-Real musicians recorded these sounds and shared them. Thank you to **Alexander Holm** (Salamander Grand Piano, CC BY 3.0), **Jeff Learman** (jRhodes3d, CC BY), **Greg Sullivan** (Wurlitzer EP200 and Yamaha CP80, CC BY 3.0), **Karoryfer Samples** (drums, guitars and basses, CC0) and **Versilian Studios** (VCSL, VSCO 2 and Virtuosity Drums, CC0). Textures are from [Poly Haven](https://polyhaven.com) (CC0). The full list is in [CREDITS.md](CREDITS.md).
+Real musicians recorded these sounds and shared them. Thank you to **Alexander Holm** (Salamander Grand Piano, CC BY 3.0), **Jeff Learman** (jRhodes3d, CC BY), **Greg Sullivan** (Wurlitzer EP200 and Yamaha CP80, CC BY 3.0), **DrumGizmo.org** and **Lars Muldjord** (DRSKit and MuldjordKit, CC BY 4.0), **Karoryfer Samples** (drums, guitars and basses, CC0) and **Versilian Studios** (VCSL, VSCO 2 and Virtuosity Drums, CC0). Textures are from [Poly Haven](https://polyhaven.com) (CC0). The full list is in [CREDITS.md](CREDITS.md).
 
 The drawbar organ, the synths and the Electronic kit are generated live, as they are electronic instruments.
 

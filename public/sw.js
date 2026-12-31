@@ -1,5 +1,5 @@
 /* Offline support. Sounds and textures never change under the same name, so they are kept once downloaded; the page itself is always fetched fresh when online. */
-const SHELL = 'backline-shell-1', SOUNDS = 'backline-sounds-1'
+const SHELL = 'backline-shell-20', SOUNDS = 'backline-sounds-20'
 self.addEventListener('install', e => e.waitUntil(caches.open(SHELL).then(c => c.addAll(['./', './icon.svg', './manifest.webmanifest'])).then(() => self.skipWaiting())))
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== SHELL && n !== SOUNDS).map(n => caches.delete(n)))).then(() => self.clients.claim())))
 self.addEventListener('fetch', e => {

@@ -114,7 +114,7 @@ let vis: Vis[] = []; export const later = (at: number, f: () => void) => { vis.p
 export function flushVis() { if (!started || !vis.length) return; const t = ctx.currentTime - lat(); const due = vis.filter(v => v.at <= t); if (due.length) { vis = vis.filter(v => v.at > t); due.forEach(v => v.f()) } }
 export const lat = () => started ? Math.min(.25, (ctx.outputLatency || ctx.baseLatency || 0)) : 0
 
-export const clock = { playing: false, rec: false, pos: 0, from: 0, t0: 0, next: 0, met: 0, count: 0, metOnly: false, speed: 1, muteKind: null as string | null, end: null as number | null, bars: 0 }
+export const clock = { playing: false, rec: false, pos: 0, from: 0, t0: 0, next: 0, met: 0, count: 0, metOnly: false, speed: 1, muteKind: null as string | null, mine: null as Set<Note> | null, end: null as number | null, bars: 0 }
 const spb = () => 60 / (project.bpm * clock.speed)
 /** Song position in beats at a moment of audio time. */
 export const beatAt = (t = started ? ctx.currentTime : 0) => clock.playing ? clock.from + (t - clock.t0) / spb() : clock.pos
@@ -131,7 +131,7 @@ export async function start(o: { from?: number; count?: number; metOnly?: boolea
 }
 /** Starting in the middle: bring in audio clips that are already running, and pedals that are down. */
 function chase(r: Rig, b: number, at: number) { let sus = 0; for (const e of r.events(project)) { if (e.t >= b - 1e-4) break; if (e.k === 3) { const c = e.x as Clip, skip = (b - c.start) * 60 / project.bpm; if (b < c.start + clipLen(c)) r.clip(c, at, skip, project) } else if (e.k === 2 && e.x.c === 'sus') sus = e.x.v } if (r.seq instanceof Keys) r.seq.sustain(sus > .5, at) }
-export function stop(rewind = false) { if (!started) return; const p = beatAt(ctx.currentTime - lat()); const was = clock.playing; clock.playing = false; run(false); for (const r of rigs.values()) r.stop(ctx.currentTime); vis = []; if (was && !clock.metOnly) clock.pos = Math.max(0, p); if (rewind) clock.pos = project.loop.on ? project.loop.a : 0; clock.metOnly = false; clock.speed = 1; clock.muteKind = null; emit('transport') }
+export function stop(rewind = false) { if (!started) return; const p = beatAt(ctx.currentTime - lat()); const was = clock.playing; clock.playing = false; run(false); for (const r of rigs.values()) r.stop(ctx.currentTime); vis = []; if (was && !clock.metOnly) clock.pos = Math.max(0, p); if (rewind) clock.pos = project.loop.on ? project.loop.a : 0; clock.metOnly = false; clock.speed = 1; clock.muteKind = null; clock.mine = null; emit('transport') }
 export function seek(b: number) { b = Math.max(0, b); if (clock.playing && !clock.metOnly) { const s = { speed: clock.speed, end: clock.end }, m = clock.muteKind, rec = clock.rec; if (rec) return; stop(); clock.pos = b; start({ from: b, ...s }).then(() => { clock.muteKind = m }) } else { clock.pos = b; emit('transport') } }
 function pump() {
   if (!clock.playing) return; const now = ctx.currentTime, horizon = beatAt(now + .13), s = spb(), P = project
@@ -146,13 +146,13 @@ function pump() {
   }
   if (clock.metOnly) return
   let lo = clock.next, hi = horizon; if (hi <= lo) return; const L = P.loop, loop = L.on && !clock.rec && L.b > L.a + .1 && lo < L.b
-  const sched = (a: number, b: number) => { for (const t of P.tracks) { const r = rigs.get(t.id); if (!r) continue; const ev = r.events(P); let i = lower(ev, a); for (; i < ev.length && ev[i].t < b; i++) { const e = ev[i], at = Math.max(now, clock.t0 + (swingBeat(e.t) - clock.from) * s); if (e.k === 3) { r.clip(e.x, at, 0, P); continue } if ((clock.muteKind === t.kind || clock.muteKind === t.id) && e.k !== 1) { continue } r.fire(e, at); if (e.k !== 1) showLater(t, e, at) } } }
+  const sched = (a: number, b: number) => { for (const t of P.tracks) { const r = rigs.get(t.id); if (!r) continue; const ev = r.events(P); let i = lower(ev, a); for (; i < ev.length && ev[i].t < b; i++) { const e = ev[i], at = Math.max(now, clock.t0 + (swingBeat(e.t) - clock.from) * s); if (e.k === 3) { r.clip(e.x, at, 0, P); continue } if ((clock.muteKind === t.kind || clock.muteKind === t.id) && e.k !== 1 && (!clock.mine || clock.mine.has(e.x))) { continue } r.fire(e, at); if (e.k !== 1) showLater(t, e, at) } } }
   if (loop && hi >= L.b) { sched(lo, L.b); const t1 = clock.t0 + (L.b - clock.from) * s; for (const r of rigs.values()) { r.seq?.stop(t1); r.srcs.forEach(x => { try { x.stop(t1) } catch { /* ended */ } }) } clock.from = L.a; clock.t0 = t1; clock.met = Math.ceil(L.a * sub - 1e-6); clock.next = L.a - 1e-4; for (const r of rigs.values()) { chase(r, L.a, t1); r.automate(P, L.a, t1) } sched(clock.next, beatAt(now + .13)); clock.next = Math.max(clock.next, beatAt(now + .13)); later(t1, () => emit('looped')) }
   else { sched(lo, hi); clock.next = hi }
   const end = clock.end ?? songEnd(P) + 2; if (!clock.rec && !loop && beatAt(now) > end) { const e = clock.end; stop(true); emit('songend', e) }
 }
 const lower = (a: { t: number }[], x: number) => { let l = 0, h = a.length; while (l < h) { const m = (l + h) >> 1; a[m].t < x ? (l = m + 1) : (h = m) } return l }
-function showLater(t: Track, e: { k: number; x: any }, at: number) { const n = e.x as Note & Ctl; if (e.k === 2) { if (n.c === 'hat' || n.c === 'sus' || n.c === 'choke') later(at, () => emit('vis', { inst: t.kind, ctl: n.c, v: n.v })); return } later(at, () => emit('vis', t.kind === 'drums' ? { inst: 'drums', id: GM[n.n], z: n.a, v: n.v, seq: true } : { inst: t.kind, n: n.n, v: n.v, s: n.s, f: n.f, a: n.a, d: n.d * 60 / project.bpm, seq: true })) }
+function showLater(t: Track, e: { k: number; x: any }, at: number) { const n = e.x as Note & Ctl; if (e.k === 2) { if (n.c === 'hat' || n.c === 'sus' || n.c === 'choke') later(at, () => emit('vis', { inst: t.kind, ctl: n.c, v: n.v })); return } if (t.kind === 'drums' && GM[n.n]) later(at - .12, () => emit('vis', { inst: 'drums', prep: true, id: GM[n.n], z: n.a })); later(at, () => emit('vis', t.kind === 'drums' ? { inst: 'drums', id: GM[n.n], z: n.a, v: n.v, seq: true } : { inst: t.kind, n: n.n, v: n.v, s: n.s, f: n.f, a: n.a, d: n.d * 60 / project.bpm, seq: true })) }
 
 // ---------------------------------------------------------------- live playing
 export interface Played { kind: Kind; t: number; at: number; note?: Note; off?: number; ctl?: Ctl; s?: number }

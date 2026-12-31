@@ -13,7 +13,7 @@ SRC = Path(os.environ.get("BACKLINE_SRC", "P:/backline-src")); CACHE = SRC / "ca
 OUT = Path(__file__).resolve().parent.parent / "public" / "samples"; OUT.mkdir(parents=True, exist_ok=True)
 SR = 44100
 REPO = {"rusty": "sfzinstruments/karoryfer.big-rusty-drums", "swirly": "sfzinstruments/karoryfer.swirly-drums", "franken": "sfzinstruments/karoryfer.frankensnare",
-        "virt": "sfzinstruments/virtuosity_drums", "sal": "sfzinstruments/SalamanderGrandPiano", "rhodes": "sfzinstruments/jlearman.jRhodes3d", "ep": "sfzinstruments/GregSullivan.E-Pianos",
+        "virt": "sfzinstruments/virtuosity_drums", "drs": "sfzinstruments/DrumGizmo.DRSKit", "mk": "sfzinstruments/DrumGizmo.MuldjordKit", "sal": "sfzinstruments/SalamanderGrandPiano", "rhodes": "sfzinstruments/jlearman.jRhodes3d", "ep": "sfzinstruments/GregSullivan.E-Pianos",
         "gretsch": "sfzinstruments/karoryfer.black-and-green-guitars", "emily": "sfzinstruments/karoryfer.emilyguitar", "shiny": "sfzinstruments/karoryfer.shinyguitar",
         "bbb": "sfzinstruments/karoryfer.black-and-blue-basses", "growly": "sfzinstruments/karoryfer.growlybass", "swag": "sfzinstruments/karoryfer.swagbass", "meat": "sfzinstruments/karoryfer.meatbass",
         "vcsl": "sgossner/VCSL", "vsco": "sgossner/VSCO-2-CE"}
@@ -82,11 +82,45 @@ def loop(x, f0):
     return np.concatenate([y, y[s:s + int(.12 * SR)]]), s, e
 def spread(v, k): v = sorted(v); return v if len(v) <= k else [v[round(i * (len(v) - 1) / (k - 1))] for i in range(k)] if k > 1 else [v[-1]]
 
+# A raw close microphone is all thump: the click of the beater and the snap of the wires only appear in the mix.
+# Share of the energy in each band (%) of a drum in a finished rock mix. Each piece gets one fixed equaliser curve towards it.
+BANDS = [30, 60, 120, 250, 500, 1000, 2500, 6000, 16000]
+TARGET = {"kick": [16, 46, 11, 4, 3, 6, 10, 4], "sn.": [.3, 3, 36, 15, 10, 13, 15, 8], "sn.sidestick": [.1, 1, 14, 14, 12, 34, 18, 7], "tom1": [.3, 6, 58, 13, 5, 6, 8, 3.5], "tom2": [.5, 22, 46, 11, 5, 5.5, 7, 3], "tom3": [1, 48, 25, 8, 4.5, 5, 6, 2.5], "floor1": [8, 48, 20, 7, 4, 5, 6, 2], "floor2": [12, 46, 18, 7, 4, 5, 6, 2]}
+def shape(takes, target, k):
+    """A minimum-phase filter that moves the average spectrum of these takes towards the target."""
+    n = 1 << 14; f = np.fft.rfftfreq(n, 1 / SR); P = sum(np.abs(np.fft.rfft(np.pad(x.mean(1)[:n], (0, max(0, n - len(x)))) / (np.abs(x).max() + 1e-9))) ** 2 for x in takes)
+    have = np.array([P[(f >= a) & (f < b)].sum() for a, b in zip(BANDS, BANDS[1:])]); have = have / have.sum() * 100; g = np.zeros(8); mid = np.sqrt(np.array(BANDS[:-1]) * np.array(BANDS[1:]))
+    for _ in range(60):
+        c = np.interp(np.log(np.maximum(f, 10)), np.log(mid), g); Q = P * 10 ** (c / 10); now = np.array([Q[(f >= a) & (f < b)].sum() for a, b in zip(BANDS, BANDS[1:])]); g += .4 * 10 * np.log10(np.array(target) / (now / now.sum() * 100)); g -= np.average(g, weights=have + 3); g = np.clip(g, -11, [4, 5, 9, 9, 12, 15, 17, 14])
+    c = np.interp(np.log(np.maximum(f, 10)), np.log(mid), g) * k; H = 10 ** (np.clip(c, -14, 20) / 20) * np.clip(f / 26, .02, 1) ** 2; ce = np.fft.irfft(np.log(H), n); ce[1:n // 2] *= 2; ce[n // 2 + 1:] = 0; return np.fft.irfft(np.exp(np.fft.rfft(ce)), n)[:4096], g * k
+def convolve(x, h): n = 1 << int(np.ceil(np.log2(len(x) + len(h)))); F = np.fft.rfft(h, n)[:, None]; return np.fft.irfft(np.fft.rfft(x, n, axis=0) * F, n, axis=0)[:len(x)]
+
+def kick(y, semis, sub, click):
+    """Tune a bass drum and balance its three parts: the low push, the body, and the beater. The beater band is
+    lifted only while the beater touches the head, so the quiet tail brings up no hiss."""
+    r = 2 ** (semis / 12); n = int(len(y) / r); t = np.arange(n) * r; y = np.stack([np.interp(t, np.arange(len(y)), y[:, c]) for c in range(y.shape[1])], 1)
+    N = 1 << int(np.ceil(np.log2(n + 4096))); f = np.fft.rfftfreq(N, 1 / SR); F = np.fft.rfft(y, N, axis=0); part = lambda m: np.fft.irfft(F * m[:, None], N, axis=0)[:n]
+    lo = part(1 / (1 + (f / 68) ** 4)); hi = part(1 - 1 / (1 + (f / 1100) ** 4)); at = int(np.abs(y).max(1).argmax()); a = max(0, at - int(.03 * SR)); tm = np.maximum(0, np.arange(n) - at) / SR; hi = hi * np.exp(-tm / .035)[:, None]
+    e = lambda x: float((x ** 2).sum()) + 1e-12; gl = gh = 0.
+    for _ in range(40):
+        z = y + gl * lo + gh * hi; Z = np.abs(np.fft.rfft(z.mean(1), N)) ** 2; T = Z[f > 25].sum(); gl = np.clip(gl + .5 * (sub - Z[(f > 25) & (f < 62)].sum() / T) * 4, 0, 2.2); gh = np.clip(gh + (click - Z[f > 1000].sum() / T) * 12, 0, 30)
+    return y + gl * lo + gh * hi
+
 class Pack:
-    def __init__(s, name, title, credit, q=4): s.name, s.title, s.credit, s.q, s.z = name, title, credit, q, []
-    def add(s, art, r, files, mics=None, note=None, vl=0, rr=0, dur=8, mono=False, mode="hit", fo=.4, cut=-62, tune=True):
+    def __init__(s, name, title, credit, q=4): s.name, s.title, s.credit, s.q, s.z = name, title, credit, q, []; s.mix = 0; s.kick = None
+    def add(s, art, r, files, mics=None, note=None, vl=0, rr=0, dur=8, mono=False, mode="hit", fo=.4, cut=-62, tune=True, sides=None):
         """files: one path, or several mic paths with gains `mics`."""
-        s.z.append(dict(art=art, r=r, files=[files] if isinstance(files, str) else files, mics=mics, note=note, vl=vl, rr=rr, dur=dur, mono=mono, mode=mode, fo=fo, cut=cut, tune=tune))
+        s.z.append(dict(art=art, r=r, files=[files] if isinstance(files, str) else files, mics=mics, note=note, vl=vl, rr=rr, dur=dur, mono=mono, mode=mode, fo=fo, cut=cut, tune=tune, sides=sides))
+    def multi(s, art, r, d, mics, K, R, dur):
+        """DrumGizmo kits: folder d holds <hit>-<d>-<mic>.flac, one file per microphone. Hits are sorted by how loud they really are.
+        mics: {name: (gain, side)} with side -1 left, 1 right, 0 both; the first is the close microphone."""
+        b = f"DrumGizmo/{'DRSKit' if r == 'drs' else 'MuldjordKit'}/Samples/{d}/"; ids = sorted({int(p[len(b):].split("-")[0]) for p in tree(r) if p.startswith(b)}); m0 = list(mics)[0]; assert ids, d
+        P = lambda i, m: f"{b}{i}-{d}-{m}.flac"
+        with ThreadPoolExecutor(16) as ex: lv = dict(zip(ids, ex.map(lambda i: float(np.sqrt((load(r, P(i, m0))[:int(.25 * SR)] ** 2).mean())), ids)))
+        ids.sort(key=lv.get); n = len(ids); K = min(K, max(1, n // 2))
+        for k in range(K):
+            c = (n - 1) * (k + .5) / K; near = sorted(ids, key=lambda i: abs(ids.index(i) - c))[:R] if k < K - 1 else ids[-R:]
+            for j, i in enumerate(near): s.add(art, r, [P(i, m) for m in mics], [g for g, _ in mics.values()], vl=k, rr=j, dur=dur, sides=[q for _, q in mics.values()], fo=min(1.2, dur * .35))
     def drum(s, art, r, d, mics, K, R, dur, mono=True, pat=None, root=""):
         """Every take in folder pattern d ({m} = mic), K velocities x R round robins."""
         m0 = list(mics)[0]; fs = [p for p in tree(r) if p.startswith(d.replace("{m}", m0)) and (not pat or re.search(pat, p))]
@@ -123,11 +157,21 @@ class Pack:
             xs = [load(z["r"], p) for p in z["files"]]; n = min(map(len, xs)); g = z["mics"] or [1] * len(xs); x = np.zeros((n, 2))
             for i, (a, k) in enumerate(zip(xs, g)):
                 a = a[:n]
+                if z["sides"] and z["sides"][i]: a = a.copy(); a[:, 0 if z["sides"][i] > 0 else 1] = 0
                 if i and float((a.mean(1)[:20000] * x.mean(1)[:20000]).sum()) < 0: a = -a
                 x += a * k
             x = x[onset(x):]; p = pitch(x, z["note"]) if z["note"] is not None else None
             return x, p
         with ThreadPoolExecutor(16) as ex: list(ex.map(lambda a: fetch(*a), {(z["r"], p) for z in s.z for p in z["files"]})); got = list(ex.map(one, s.z))
+        if s.mix:
+            for art in {z["art"] for z in s.z}:
+                t = TARGET.get(art) or (TARGET["sn."] if re.match(r"(sn|off)\.(center|edge|rimshot|tight|tightrim|dry|dryrim|flam|buzz|roll)$", art) else None)
+                if not t: continue
+                ix = [i for i, z in enumerate(s.z) if z["art"] == art]; top = max(s.z[i]["vl"] for i in ix); h, g = shape([got[i][0] for i in ix if s.z[i]["vl"] >= top * .6], t, s.mix); print("  mix", art, np.round(g, 1).tolist())
+                for i in ix:
+                    y = convolve(got[i][0], h); m = np.abs(y).max() + 1e-9
+                    if art == "kick": y = kick(y, *s.kick); y = np.tanh(y / (np.abs(y).max() + 1e-9) * 1.5) / np.tanh(1.5)  # harmonics that small speakers can play
+                    got[i] = (y, got[i][1])
         # one octave shift per library folder, by majority
         votes = {}
         for z, (x, p) in zip(s.z, got):
@@ -160,9 +204,28 @@ class Pack:
         return f"{s.name}: {len(res)} takes, {sec:.0f}s, {(off+len(h))/1e6:.1f}MB shift={ {k[1]: v for k, v in shift.items() if v} } {arts}"
 
 KARO = "Karoryfer Samples (CC0)"; VERS = "Versilian Studios (CC0)"
+def studio():
+    """The main kit: one drummer, one room, thirteen microphones. The pieces that kit lacks come from the 24 inch kit."""
+    p = Pack("kit-studio", "Studio rock kit", f"DRSKit and MuldjordKit (Lars Muldjord), DrumGizmo.org (CC BY 4.0), with Big Rusty Drums and Swirly Drums, {KARO}, and Virtuosity Drums, {VERS}", 4)
+    p.mix = 1; p.kick = (-3.5, .2, .15); air = lambda oh, amb: {"OHL": (oh, -1), "OHR": (oh, 1), "AmbL": (amb, -1), "AmbR": (amb, 1)}
+    p.multi("kick", "drs", "Kdrum_with_contact", {"Kdrum_front": (1, 0), "Kdrum_back": (.8, 0), **air(.5, .55)}, 6, 4, 1.4)
+    p.multi("sn.center", "drs", "Snare", {"Snare_top": (1, 0), "Snare_bottom": (.45, 0), **air(.9, .7)}, 8, 4, 1.5)
+    p.multi("sn.sidestick", "drs", "Snare_rim", {"Snare_top": (1, 0), **air(.9, .7)}, 4, 3, 1.1)
+    for i in (1, 2, 3): p.multi(("tom1", "tom3", "floor1")[i - 1], "drs", f"Tom{i}", {f"Tom{i}": (1, 0), **air(.8, .6)}, 5, 4, 2.6)
+    for a, d in (("tom2", "Tom2"), ("floor2", "Tom4")): p.multi(a, "mk", d, {d: (1, 0), **air(.8, .6)}, 4, 3, 2.6)
+    for a, d, K, R, t in (("tight", "Hihat_closed", 5, 4, 1), ("tightedge", "Hihat_closed_shank", 4, 4, 1), ("quarter", "Hihat_semi_open", 4, 4, 2.4), ("open", "Hihat_open_tip", 4, 3, 4.2), ("openedge", "Hihat_open", 4, 3, 4.6), ("pedal", "Hihat_foot", 3, 3, .9)): p.multi("hh." + a, "drs", d, {"Hihat": (.7, 0), **air(1, .55)}, K, R, t)
+    for a, d, K, R, t in (("crash1", "Crash_left_shank", 4, 3, 6), ("crash1.bow", "Crash_left_tip", 3, 3, 5)): p.multi(a, "drs", d, {"OHL": (1, -1), "OHR": (1, 1), "AmbL": (.6, -1), "AmbR": (.6, 1)}, K, R, t)
+    for a, d, K, R, t in (("ride.bow", "Ride_tip", 4, 3, 5), ("ride.bell", "Ride_shank_bell", 4, 3, 4), ("ride.edge", "Ride_shank", 4, 3, 6), ("ride2.bow", "Ride_tip_chain", 3, 3, 5), ("ride2.bell", "Ride_tip_bell_chain", 3, 2, 3.5)): p.multi(a, "drs", d, {"Ride": (.7, 0), **air(1, .55)}, K, R, t)
+    S = "Samples/"; c = {"oh": 1, "cl": .5}; sn = {"top": 1, "btm": .45, "oh": .8}
+    for a, d, K, R in (("rimshot", "rimshot", 4, 3), ("rim", "rc", 3, 2), ("shell", "sc", 2, 1)): p.drum("sn." + a, "rusty", S + f"snare_14/{d}/{{m}}/", sn, K, R, 1.1, False)
+    for a, d, D in (("crash2", "crash_sizzle_17/cr", 5.5), ("crash2.bell", "crash_sizzle_17/bl", 3), ("crash2.bow", "crash_sizzle_17/rd", 3.5), ("china", "china_18/cn", 4), ("ride2.edge", "ride_sizzle_19/ed", 5.5), ("stack", "stack_3_layer/ed", 1.5), ("stack.mid", "stack_3_layer/mid", 1.5)): p.drum(a, "rusty", S + d + "/{m}/", c, 3, 2, D, False)
+    for a, D in (("buzz", 1.1), ("flam", 1.1), ("roll", 3)): p.drum("sn." + a, "virt", S + "{m}/snare/", {"mid": .5, "oh": .6, "snaremic": .8}, 3 if a != "roll" else 1, 2, D, True, "_" + a)
+    p.drum("hh.splash", "rusty", S + "hihat_14/footspl/{m}/", c, 2, 2, 3.5, False); p.drum("tomrim", "rusty", S + "tom_14/rc/{m}/", {"oh": 1}, 3, 2, .8); p.drum("floorrim", "rusty", S + "tom_18/rc/{m}/", {"oh": 1}, 3, 2, .8)
+    p.drum("splash", "swirly", S + "splash/", {"": 1}, 4, 2, 2.6, False)
+    return p
 def rock():
     p = Pack("kit-rock", "Rust 24 rock kit", f"Big Rusty Drums and Swirly Drums, {KARO}", 4); S = "Samples/"
-    k = {"kick": 1, "oh": .7, "sn": .25}; sn = {"top": 1, "btm": .45, "oh": .8}; t = {"oh": 1, "sn": .35}; c = {"oh": 1, "cl": .5}
+    p.mix = .9; p.kick = (0, .24, .1); k = {"kick": 1, "oh": .7, "sn": .25}; sn = {"top": 1, "btm": .45, "oh": .8}; t = {"oh": 1, "sn": .35}; c = {"oh": 1, "cl": .5}
     p.drum("kick", "rusty", S + "kick_24/kick/{m}/", k, 5, 3, 1.1)
     for a, d, K, R in (("center", "center", 5, 3), ("edge", "edge", 4, 2), ("rimshot", "rimshot", 4, 2), ("sidestick", "sidestick", 3, 2), ("rim", "rc", 3, 2), ("shell", "sc", 2, 1), ("tight", "tcenter", 4, 2), ("tightrim", "trimshot", 3, 2), ("tightside", "tsidestick", 3, 1), ("dry", "pcenter", 4, 2), ("dryrim", "primshot", 3, 2)):
         p.drum("sn." + a, "rusty", S + f"snare_14/{d}/{{m}}/", sn, K, R, 1.1)
@@ -186,7 +249,7 @@ def soft(kind):
     for a, d in (("crash1", "crash_17"), ("crash2", "crash_sizzle_17"), ("china", "china_18"), ("ride.bow", "ride_22"), ("ride2.bow", "ride_sizzle_19")): p.drum(a, "rusty", S + f"{d}/{kind}/{{m}}/", c, 3, 1, 5, False)
     return p
 def jazz():
-    p = Pack("kit-jazz", "Virtuosity jazz kit", f"Virtuosity Drums, {VERS} and Karoryfer Samples", 4); S = "Samples/"; m = {"mid": .7, "oh": .7}
+    p = Pack("kit-jazz", "Virtuosity jazz kit", f"Virtuosity Drums, {VERS} and Karoryfer Samples", 4); p.mix = .55; p.kick = (0, .06, .07); S = "Samples/"; m = {"mid": .7, "oh": .7}
     def d(a, f, pat, K, R, D, mics=None, mono=False): p.drum(a, "virt", S + "{m}/" + f + "/", mics or m, K, R, D, mono, pat)
     d("kick", "kick", "snon", 4, 2, 1.2, {"mid": .5, "oh": .4, "kickmic": 1}, True)
     q = {"mid": .5, "oh": .6, "snaremic": .8}
@@ -245,7 +308,7 @@ def guitar(name, title, r, pat, vre, order, K, R, extra=(), dur=7, step=3):
     return p
 V = "Idiophones/Struck Idiophones/"; Z = "Chordophones/Zithers/"
 PACKS = {
- "kit-rock": rock, "kit-brush": lambda: soft("brush"), "kit-mallet": lambda: soft("mallet"), "kit-jazz": jazz, "kit-snares": snares, "perc": perc, "grand": grand,
+ "kit-studio": studio, "kit-rock": rock, "kit-brush": lambda: soft("brush"), "kit-mallet": lambda: soft("mallet"), "kit-jazz": jazz, "kit-snares": snares, "perc": perc, "grand": grand,
  "rhodes": lambda: keys("rhodes", "Stage electric piano", "jRhodes3d by Jeff Learman (CC BY)", "rhodes", r"jRhodes3d-mono/", K=5, R=1, vre=r"_(\d)\.flac", mono=True, dur=7, tune=False, fo=1.5),
  "wurli": lambda: keys("wurli", "Reed electric piano", "Wurlitzer EP200 by Greg Sullivan (CC BY 3.0)", "ep", r"Wurlitzer.*flac", K=4, vre=r"(pp|mp|ff|f)\.flac", order=["pp", "mp", "f", "ff"], mono=True, dur=6),
  "cp80": lambda: keys("cp80", "Electric grand", "Yamaha CP80 by Greg Sullivan (CC BY 3.0)", "ep", r"CP80/Samples", K=3, vre=r"-(PP|MP|FF|F)\.", order=["pp", "mp", "f", "ff"], mono=True, dur=6),

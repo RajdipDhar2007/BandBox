@@ -29,7 +29,7 @@ export function loadBank(name: string): Promise<Bank> {
   let p = banks.get(name); if (p) { touch(name); return p }
   progress.set(name, .01); p = (async () => {
     const raw = await bytes(name), len = new DataView(raw).getUint32(0, true), hd = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, len))), base = 4 + len
-    let zones: Zone[] = hd.zones; if (lite && zones.length > 60) zones = zones.filter(z => z.r === 0)
+    let zones: Zone[] = hd.zones; if (lite && zones.length > 60) zones = zones.filter(z => z.r < 2)
     const arts = new Map<string, Zone[][]>(), layers = new Map<string, number>()
     for (const z of zones) { layers.set(z.a, Math.max(layers.get(z.a) ?? 1, z.v + 1)) }
     const add = (z: Zone) => { const l = arts.get(z.a) ?? arts.set(z.a, []).get(z.a)!; (l[z.v] ??= []).push(z) }
