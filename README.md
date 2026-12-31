@@ -1,10 +1,10 @@
 <div align="center">
 
-<a href="https://rajdipdhar2007.github.io/Backline/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/art/hero-still.webp"><img src="docs/art/hero.webp" width="100%" alt="Backline: red marquee letters full of warm bulbs above a stage with a drum kit, amps, two guitars and a keyboard. The bulbs chase, the cymbals swing, the keys play and the lights sweep"></picture></a>
+<a href="https://rajdipdhar2007.github.io/BandBox/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/art/hero-still.webp"><img src="docs/art/hero.webp" width="100%" alt="BandBox: red marquee letters full of warm bulbs above a stage with a drum kit, amps, two guitars and a keyboard. The bulbs chase, the cymbals swing, the keys play and the lights sweep"></picture></a>
 
 ### A full band in your browser. Play it, record it, learn it, take it on stage.
 
-<a href="https://rajdipdhar2007.github.io/Backline/"><img src="docs/art/open.svg" width="330" alt="Play Backline. Free, opens in your browser"></a>
+<a href="https://rajdipdhar2007.github.io/BandBox/"><img src="docs/art/open.svg" width="330" alt="Play BandBox. Free, opens in your browser"></a>
 
 No account, nothing to install. Works with a mouse, a touch screen, computer keys and MIDI.
 
@@ -12,15 +12,15 @@ No account, nothing to install. Works with a mouse, a touch screen, computer key
 ![three.js](https://img.shields.io/badge/three.js-1D1915?style=for-the-badge&logo=threedotjs&logoColor=white)
 ![Web Audio](https://img.shields.io/badge/Web_Audio-C3181D?style=for-the-badge)
 ![Web MIDI](https://img.shields.io/badge/Web_MIDI-B45A10?style=for-the-badge)
-[![Test and deploy](https://img.shields.io/github/actions/workflow/status/RajdipDhar2007/Backline/deploy.yml?style=for-the-badge&label=tests&color=3E8F6B)](https://github.com/RajdipDhar2007/Backline/actions/workflows/deploy.yml)
+[![Test and deploy](https://img.shields.io/github/actions/workflow/status/RajdipDhar2007/BandBox/deploy.yml?style=for-the-badge&label=tests&color=3E8F6B)](https://github.com/RajdipDhar2007/BandBox/actions/workflows/deploy.yml)
 ![MIT](https://img.shields.io/badge/license-MIT-D9861F?style=for-the-badge)
 
 </div>
 
-<a name="what-is-backline"></a>
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/art/title-what-still.webp"><img src="docs/art/title-what.webp" width="100%" alt="What is it?: What is Backline"></picture>
+<a name="what-is-bandbox"></a>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/art/title-what-still.webp"><img src="docs/art/title-what.webp" width="100%" alt="What is it?: What is BandBox"></picture>
 
-Backline is the gear a band leaves on stage, and it is all switched on. There is a drum kit, an 88-key keyboard, guitars and basses, each one a 3D instrument you play directly. More than 2,500 recorded takes sit behind them, so a soft hit is a different recording from a hard one, not the same one turned down.
+BandBox is the gear a band leaves on stage, and it is all switched on. There is a drum kit, an 88-key keyboard, guitars and basses, each one a 3D instrument you play directly. More than 2,500 recorded takes sit behind them, so a soft hit is a different recording from a hard one, not the same one turned down.
 
 Around the instruments is everything else a musician needs: a metronome, a multitrack studio that records you and lets you play over your own MP3, a band that joins in, 56 lessons, and an arena full of people when you are ready.
 
@@ -29,7 +29,7 @@ It is for anyone who wants to play. You can make a good sound in the first ten s
 <a name="on-stage"></a>
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/art/title-see-still.webp"><img src="docs/art/title-see.webp" width="100%" alt="On stage"></picture>
 
-<a href="https://rajdipdhar2007.github.io/Backline/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/art/show-still.webp"><img src="docs/art/show.webp" width="100%" alt="A big screen between two guitars, with a keyboard playing itself in front, shows real Backline screens: the stage, the drums, the studio, the periodic table, the lessons and a show"></picture></a>
+<a href="https://rajdipdhar2007.github.io/BandBox/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/art/show-still.webp"><img src="docs/art/show.webp" width="100%" alt="A big screen between two guitars, with a keyboard playing itself in front, shows real BandBox screens: the stage, the drums, the studio, the periodic table, the lessons and a show"></picture></a>
 
 <table>
 <tr>
@@ -69,11 +69,11 @@ It is for anyone who wants to play. You can make a good sound in the first ten s
 
 - **Record** any instrument with a count-in. Tap it right there in the studio, or use your computer keys or MIDI, and watch the take grow.
 - **Record my voice.** One button makes a voice track, opens the microphone and starts recording.
-- **Bring your own music.** Drop in an MP3, WAV, OGG, M4A or FLAC. Backline finds its tempo and you play over it. MIDI files open as editable parts.
+- **Bring your own music.** Drop in an MP3, WAV, OGG, M4A or FLAC. BandBox finds its tempo and you play over it. MIDI files open as editable parts.
 - **Keep that.** Played something good while you were not recording? One button turns the last thing you played into a part.
 - **Edit.** Cut, copy, loop, fade, and stretch time without changing the pitch. There is a piano roll with velocity, a drum grid, quantise, swing and humanise.
 - **Mix.** Volume, pan, room and echo for every track, volume automation, effects per track and on the master.
-- **Export** to MP3, WAV, separate stems, MIDI or a Backline file you can open later.
+- **Export** to MP3, WAV, separate stems, MIDI or a BandBox file you can open later.
 
 Your songs are saved in your own browser. Nothing is uploaded.
 
@@ -92,7 +92,7 @@ Your songs are saved in your own browser. Nothing is uploaded.
 <a name="show-time"></a>
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/art/title-show-still.webp"><img src="docs/art/title-show.webp" width="100%" alt="Show time"></picture>
 
-Choose a song, an instrument and one of four difficulty levels, then play it to a crowd that answers you. There are 12 songs, 8 well-known tunes and 4 written for Backline, and you can perform your own recordings too. Half speed is there while you learn.
+Choose a song, an instrument and one of four difficulty levels, then play it to a crowd that answers you. There are 12 songs, 8 well-known tunes and 4 written for BandBox, and you can perform your own recordings too. Half speed is there while you learn.
 
 **Sing too.** Tap the microphone at the front of the stage and your voice comes through the speakers, with room and echo. It stays on while you play any instrument.
 
@@ -117,8 +117,8 @@ Every instrument also shows its own list of keys inside the app. Some computer k
 You need Node 22 or newer.
 
 ```bash
-git clone https://github.com/RajdipDhar2007/Backline.git
-cd Backline
+git clone https://github.com/RajdipDhar2007/BandBox.git
+cd BandBox
 npm install
 npm run dev       # start it on your computer
 npm test          # check the theory, songs, charts, files and lessons
@@ -157,7 +157,7 @@ Ideas, bug reports, new songs and lessons are welcome. Fork it, make a branch, r
 
 <div align="center">
 
-<a href="https://github.com/RajdipDhar2007/Backline/stargazers"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/art/foot-still.webp"><img src="docs/art/foot.webp" width="100%" alt="Encore! Red marquee letters and a turning gold star on a stage, with confetti falling. Click to star Backline"></picture></a>
+<a href="https://github.com/RajdipDhar2007/BandBox/stargazers"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/art/foot-still.webp"><img src="docs/art/foot.webp" width="100%" alt="Encore! Red marquee letters and a turning gold star on a stage, with confetti falling. Click to star BandBox"></picture></a>
 
 <sub>The films on this page are 3D scenes built and path traced in Blender for this README. The screens in them play the app's real screenshots. Models and textures from <a href="https://polyhaven.com">Poly Haven</a> (CC0).</sub>
 

@@ -34,7 +34,7 @@ export const mod = (a: number, n: number) => ((a % n) + n) % n
 export function rng(seed: number) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
 export const interp = (x: number, xs: number[], ys: number[]) => { if (x <= xs[0]) return ys[0]; for (let i = 1; i < xs.length; i++) if (x <= xs[i]) return lerp(ys[i - 1], ys[i], (x - xs[i - 1]) / (xs[i] - xs[i - 1])); return ys[ys.length - 1] }
 
-const KEY = 'backline.v1'
+const KEY = 'backline.v1' // the app's first name: kept, so progress from before the rename stays
 export const settings = Object.assign({
   bpm: 100, volume: .85, quality: 'auto' as 'auto' | 'high' | 'medium' | 'low', venue: 'arena', vel: .75, latency: 0, name: '', leftHanded: false, reducedFlash: matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
   xp: 0, best: {} as Record<string, number>, stars: {} as Record<string, number>, done: {} as Record<string, number>, badges: {} as Record<string, number>, days: [] as string[], count: {} as Record<string, number>, seen: {} as Record<string, number>, met: {} as any, met2: null as any, chords: {} as Record<string, string[]>, daily: {} as Record<string, number>, showKeys: true,
