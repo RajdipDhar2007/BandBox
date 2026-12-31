@@ -16,7 +16,7 @@ export const PIECES: Piece[] = [
   pc('crash1', 'Crash', 49, 'cymbal', .5, .8, ['bow', 'edge', 'bell'], 'A 17 inch cymbal for accents. Hit the edge for the full crash.'),
   pc('crash2', 'Sizzle crash', 57, 'cymbal', -.34, .78, ['bow', 'edge', 'bell'], 'A crash with rivets that keep sizzling.'),
   pc('splash', 'Splash', 55, 'cymbal', .2, .6, ['edge'], 'A tiny cymbal: quick, bright and gone.'),
-  pc('china', 'China', 52, 'cymbal', -.6, .72, ['edge'], 'The upturned edge gives it a trashy bark.'),
+  pc('china', 'China', 52, 'cymbal', -.6, .92, ['edge'], 'The upturned edge gives it a trashy bark.'),
   pc('ride', 'Ride', 51, 'cymbal', -.45, .66, ['bow', 'bell', 'edge'], 'A 22 inch cymbal for steady patterns. The bell in the middle rings clear.'),
   pc('ride2', 'Sizzle ride', 59, 'cymbal', -.7, .6, ['bow', 'bell', 'edge'], 'A 19 inch ride with rivets.'),
   pc('stack', 'Stack', 30, 'cymbal', .62, .7, ['edge', 'bow'], 'Three cymbals piled together: short and dirty.'),
@@ -48,14 +48,14 @@ const METAL: Record<string, Metal> = {
 }
 
 export class Drums {
-  banks: Bank[] = []; snares: Bank | null = null; perc: Bank | null = null; rock: Bank | null = null; live = new Map<string, Voice[]>(); hat = 0
+  banks: Bank[] = []; snares: Bank | null = null; perc: Bank | null = null; china: Bank | null = null; rock: Bank | null = null; live = new Map<string, Voice[]>(); hat = 0
   constructor(public c: BaseAudioContext, public out: AudioNode, public set: DrumSet) {}
   async load() {
     const k = KITS.find(k => k.id === this.set.kit) ?? KITS[0]; const jobs: Promise<any>[] = []
     this.banks = (await Promise.all(k.banks.map(b => loadBank(b))))
-    if (/^s1/.test(this.set.snare)) jobs.push(loadBank('kit-snares').then(b => { this.snares = b })); if (this.set.snare === 'off') jobs.push(loadBank('kit-jazz').then(b => { this.snares = b })); if (this.set.snare === 'tight' || this.set.snare === 'dry') jobs.push(loadBank('kit-rock').then(b => { this.snares = b })); jobs.push(loadBank('perc').then(b => { this.perc = b })); await Promise.all(jobs)
+    if (/^s1/.test(this.set.snare)) jobs.push(loadBank('kit-snares').then(b => { this.snares = b })); if (this.set.snare === 'off') jobs.push(loadBank('kit-jazz').then(b => { this.snares = b })); if (this.set.snare === 'tight' || this.set.snare === 'dry') jobs.push(loadBank('kit-rock').then(b => { this.snares = b })); jobs.push(loadBank('kit-china').then(b => { this.china = b }).catch(() => {}), loadBank('perc').then(b => { this.perc = b })); await Promise.all(jobs)
   }
-  async ready() { await this.load(); await Promise.all([...this.banks, this.snares, this.perc].map(b => b?.ready)) }
+  async ready() { await this.load(); await Promise.all([...this.banks, this.snares, this.perc, this.china].map(b => b?.ready)) }
   /** hat: 0 closed tight, 1 wide open. */
   pedal(v: number, at: number, silent = false) { const was = this.hat; this.hat = clamp(v); if (was > .3 && v < .12) { this.cut('hat', at, .07); if (!silent) this.hit('hat', 'pedal', clamp(.35 + (was - v) * .4), at) } else if (v < was) this.live.get('hat')?.forEach(x => { if (!x.done && v < .5) x.stop(at, .25 + v) }) }
   cut(id: string, at: number, rel: number) { this.live.get(id)?.forEach(v => v.stop(at, rel)); this.live.set(id, []) }
@@ -74,6 +74,7 @@ export class Drums {
     if (id === 'hat') { if (z === 'pedal') return ['hh.pedal']; if (z === 'splash') return ['hh.splash', 'hh.open']; const o = this.hat, n = o < .06 ? 'tight' : o < .16 ? 'closed' : o < .32 ? 'loose' : o < .52 ? 'quarter' : o < .74 ? 'half' : 'open'; const alt = { tight: ['hh.closed'], closed: ['hh.tight'], loose: ['hh.quarter', 'hh.tight'], quarter: ['hh.half'], half: ['hh.open'], open: ['hh.half'] }[n]!; return [...(z === 'edge' ? [`hh.${n}edge`, ...(n === 'closed' ? ['hh.tightedge'] : n === 'half' ? ['hh.openedge'] : [])] : []), 'hh.' + n, ...alt] }
     if (z === 'rim') return [id.startsWith('floor') ? 'floorrim' : 'tomrim', 'tomrim']
     if (id === 'ride' || id === 'ride2') return z === 'choke' ? [id + '.choke'] : [`${id}.${z || 'bow'}`, `${id}.bow`]
+    if (id === 'china') return ['china']
     if (id === 'stack') return z === 'bow' ? ['stack.mid', 'stack'] : ['stack']
     if (z === 'choke') return [id + '.choke', id]
     if (id === 'crash1' && z !== 'edge' && v < .9) return ['crash1.bow', 'crash1']
@@ -84,22 +85,25 @@ export class Drums {
     const p = PIECE[id]; if (!p) return false; v = clamp(v, .02, 1); if (!z) z = p.kind === 'hat' ? 'tip' : p.kind === 'cymbal' ? p.zones[0] : p.kind === 'drum' ? 'center' : ''
     const lvl = (this.set.levels?.[id] ?? 1) * p.gain * (id === 'hat' && this.set.kit !== 'e808' ? .72 : 1) * .7, tune = this.set.tune + (this.set.tunes?.[id] ?? 0)
     if (id === 'hat') { const o = z === 'pedal' ? 0 : this.hat; if (o < .5) this.cut('hat', at, o < .2 ? .05 : .16) }
-    if (this.set.kit === 'e808' && p.kind !== 'perc') return this.synth(id, z, v, at, lvl, p.pan, tune)
+    const e808 = this.set.kit === 'e808'; if (e808 && p.kind !== 'perc' && !(id === 'china' && this.china)) return this.synth(id, z, v, at, lvl, p.pan, tune)
+    // felt and wire touch the China more softly than a stick: a gentler take, a slower start, a rounder tone
+    const touch = id !== 'china' ? null : this.set.kit === 'mallet' ? { v: .6, attack: .045, cut: 5200 } : this.set.kit === 'brush' ? { v: .55, attack: .007, cut: 10500 } : null
     const arts = this.art(id, z, v); let zn = null
-    const from = p.kind === 'perc' ? [this.perc] : id === 'snare' && this.set.snare !== 'std' && this.snares && !['brush', 'mallet'].includes(this.set.kit) ? [this.snares, ...this.banks] : this.banks
+    const from = p.kind === 'perc' ? [this.perc] : id === 'china' ? [this.china, ...this.banks] : id === 'snare' && this.set.snare !== 'std' && this.snares && !['brush', 'mallet'].includes(this.set.kit) ? [this.snares, ...this.banks] : this.banks
     for (const b of from) {
       if (!b) continue; let list = arts
       if (b === this.snares && b.name !== 'kit-rock') { const s = this.set.snare; list = s === 'off' ? [arts[0].replace('sn.', 'off.'), 'off.center'] : z === 'rimshot' && s === 's13' ? ['s13.rimshot'] : z === 'center' || z === 'edge' || z === 'rimshot' ? [s] : [] }
-      for (const a of list) if ((zn = choose(b, a, v))) break; if (zn) break
+      for (const a of list) if ((zn = choose(b, a, v * (touch?.v ?? 1)))) break; if (zn) break
       // the small kits have no tom of that size: retune the nearest one they own
     }
     if (!zn) return false
     const cym = p.kind === 'cymbal' || p.kind === 'hat', rate = 2 ** ((tune + (Math.random() - .5) * (cym ? .12 : .1) + (this.set.snare !== 'std' && z === 'edge' ? .3 : 0)) / 12), g = lvl * .9 * v ** 1.55 * (.97 + Math.random() * .06)
     // Drums speak with less attack and more ring towards the edge; crashes only open up at the edge.
     const edge = z === 'edge' && p.kind === 'drum' && id !== 'snare', cut = p.kind === 'drum' ? 3500 + 16000 * v ** .7 * (edge ? .5 : 1) : id.startsWith('crash') && z === 'bow' ? 6500 + 5000 * v : 19500
-    const vo = play(this.c, zn, this.out, { at, gain: g * (z === 'bell' && !zn.a.includes('bell') ? .5 : 1) * (z === 'bow' && id === 'crash1' && zn.a === 'crash1' ? .7 : 1), rate: rate * (z === 'bell' && !zn.a.includes('bell') ? 1.18 : 1), pan: -p.pan, cut, hp: edge ? 90 + pos * 60 : id === 'snare' && z === 'edge' ? 170 : undefined, attack: .0008 })
+    const vo = play(this.c, zn, this.out, { at, gain: g * (z === 'bell' && !zn.a.includes('bell') ? .5 : 1) * (z === 'bow' && id === 'crash1' && zn.a === 'crash1' ? .7 : 1), rate: rate * (z === 'bell' && !zn.a.includes('bell') ? 1.18 : 1), pan: -p.pan, cut: touch?.cut ?? cut, hp: edge ? 90 + pos * 60 : id === 'snare' && z === 'edge' ? 170 : undefined, attack: touch?.attack ?? .0008 })
     // The rimshot of this kit is the drum itself plus the crack of the hoop.
     if (id === 'snare' && z === 'rimshot' && this.set.snare === 'std' && this.set.kit === 'rock') { const b = this.banks[0], q = b && choose(b, 'sn.center', Math.max(.8, v)); if (q) play(this.c, q, this.out, { at, gain: g * .7, rate, pan: -p.pan }) }
+    if (e808 && id === 'china') vo.stop(at + .55 * this.set.decay, .5) // the machine cuts its sample short
     if (this.set.decay < 1 && !cym) vo.stop(at + zn.d * this.set.decay * .4, zn.d * this.set.decay * .5)
     const l = (this.live.get(id) ?? []).filter(x => !x.done && x.end > at); if (l.length > 5) l.shift()!.stop(at, .3); l.push(vo); this.live.set(id, l); return true
   }

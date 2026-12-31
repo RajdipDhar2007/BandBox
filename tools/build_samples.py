@@ -259,6 +259,11 @@ def jazz():
     for a, x, D in (("tight", "_closed", .8), ("quarter", "_34", 1.6), ("half", "_half", 2.4), ("open", "_open", 4), ("pedal", "_pedal", .8), ("splash", "_splash", 3)): d("hh." + a, "hh", x, 4, 2, D)
     d("crash1", "crash", "_crash_vl", 3, 2, 5); d("crash2", "crash", "_sizzle", 3, 2, 5); d("ride.bow", "ride", "ride_ride", 3, 2, 5); d("ride.bell", "ride", "ride_bell", 3, 2, 4); d("ride2.bow", "flatride", "flatride_ride", 3, 2, 4); d("ride2.edge", "flatride", "flatride_crash", 1, 2, 5)
     return p
+def china():
+    """One bright, trashy China for every kit: ten hits of a metal drummer's cymbal."""
+    p = Pack("kit-china", "China cymbal", "MuldjordKit (Lars Muldjord), DrumGizmo.org (CC BY 4.0)", 3)
+    p.multi("china", "mk", "China", {"OHL": (1, -1), "OHR": (1, 1), "AmbL": (.5, -1), "AmbR": (.5, 1)}, 4, 3, 3.4)
+    return p
 def snares():
     p = Pack("kit-snares", "Snare collection", f"Frankensnare, {KARO}", 4)
     for a, f in (("s10", "10_basic"), ("s12", "12_basic"), ("s13", "13b_basic"), ("s16", "16_basic")): p.drum(a, "franken", f"Samples/{f}/{{m}}/", {"top": 1, "btm": .5, "oh": .7}, 5, 2, 1.1)
@@ -308,7 +313,7 @@ def guitar(name, title, r, pat, vre, order, K, R, extra=(), dur=7, step=3):
     return p
 V = "Idiophones/Struck Idiophones/"; Z = "Chordophones/Zithers/"
 PACKS = {
- "kit-studio": studio, "kit-rock": rock, "kit-brush": lambda: soft("brush"), "kit-mallet": lambda: soft("mallet"), "kit-jazz": jazz, "kit-snares": snares, "perc": perc, "grand": grand,
+ "kit-studio": studio, "kit-rock": rock, "kit-brush": lambda: soft("brush"), "kit-mallet": lambda: soft("mallet"), "kit-jazz": jazz, "kit-snares": snares, "kit-china": china, "perc": perc, "grand": grand,
  "rhodes": lambda: keys("rhodes", "Stage electric piano", "jRhodes3d by Jeff Learman (CC BY)", "rhodes", r"jRhodes3d-mono/", K=5, R=1, vre=r"_(\d)\.flac", mono=True, dur=7, tune=False, fo=1.5),
  "wurli": lambda: keys("wurli", "Reed electric piano", "Wurlitzer EP200 by Greg Sullivan (CC BY 3.0)", "ep", r"Wurlitzer.*flac", K=4, vre=r"(pp|mp|ff|f)\.flac", order=["pp", "mp", "f", "ff"], mono=True, dur=6),
  "cp80": lambda: keys("cp80", "Electric grand", "Yamaha CP80 by Greg Sullivan (CC BY 3.0)", "ep", r"CP80/Samples", K=3, vre=r"-(PP|MP|FF|F)\.", order=["pp", "mp", "f", "ff"], mono=True, dur=6),
