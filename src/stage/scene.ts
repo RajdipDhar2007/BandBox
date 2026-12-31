@@ -112,7 +112,7 @@ export class Stage {
       else {
         // along the string slides, across it bends first and then runs over the next strings
         const g = Math.abs(F.yAt(1, l.x) - F.yAt(0, l.x)), d = (l.y - P.y0) / g, soft = hands[m].twoHands
-        if (Math.abs(d) > .88 && l.string !== P.s) { if (P.bend) live.string(m, 'sbend', 0, P.s); P.bend = 0; if (!hands[m].ring) live.release(m, P.s!); P.s = l.string; P.f = l.fret; P.y0 = l.y; live.pluck(m, P.s, P.f, soft ? .4 : clamp(.4 + speed * .3, .3, .95), soft ? 'hammer' : undefined, .45) }
+        if (Math.abs(d) > .88 && l.string !== P.s) { if (P.bend) live.string(m, 'sbend', 0, P.s); P.bend = 0; if (!hands[m].ring) live.release(m, P.s!); P.s = l.string; P.f = l.fret; P.y0 = F.yAt(l.string, l.x); live.pluck(m, P.s, P.f, soft ? .4 : clamp(.4 + speed * .3, .3, .95), soft ? 'hammer' : undefined, .45) }
         else if (l.onNeck && l.fret !== P.f && l.fret > 0) { const from = P.f!; P.f = l.fret; live.pluck(m, P.s!, l.fret, .6, from > 0 ? 'slide' : 'hammer'); if (P.bend) live.string(m, 'sbend', P.bend, P.s) }
         else if (P.f! > 0) { const b = clamp((Math.abs(d) - .3) * 2.2, 0, 3); if (Math.abs(b - P.bend) > .03) { P.bend = b; live.string(m, 'sbend', b, P.s) } }
         this.grip(m)
