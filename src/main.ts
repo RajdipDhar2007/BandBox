@@ -73,6 +73,10 @@ const door = h('section.doorway', { 'aria-label': 'Welcome' }, h('div', null, h(
 document.body.classList.add('door'); app.append(door); bindKeys(); addEventListener('keydown', e => { if (!entered && (e.key === 'Enter' || e.key === ' ') && !(e.target as HTMLElement).closest('button')) enter() })
 const first = location.hash.slice(1) as Place; go(NAV.some(n => n[0] === first) ? first : 'stage')
 listSongs().then(async l => { if (l[0] && !songEnd() && !entered) { const p = l[0]; on('audio', async () => { if (!borrowed() && !songEnd()) { await openSong(p) } }) } }).catch(() => {})
-if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('./sw.js').catch(() => {})
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {})
+  // On the first visit some files arrive before the offline helper is awake: ask for them once more, so that it can keep them.
+  if (!navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => setTimeout(async () => { for (const e of performance.getEntriesByType('resource')) if (e.name.startsWith(location.origin) && /\/(samples|tex|hdr|assets)\//.test(e.name)) await fetch(e.name).then(r => r.arrayBuffer()).catch(() => {}) }, 12000), { once: true })
+}
 ;(window as any).__beat = () => clock.metOnly ? engine.beatAt(engine.ctx.currentTime - engine.lat()) : undefined
 if (import.meta.env.DEV || new URLSearchParams(location.search).has('test')) (window as any).B = { S, engine, settings, pj, panels, io, show, learn, band, at, enter, go, midi, progress, failed, rec, record, keepThat, setProject, setBpm, clamp, sheetOpen }

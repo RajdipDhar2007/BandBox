@@ -52,8 +52,9 @@ export class Drums {
   constructor(public c: BaseAudioContext, public out: AudioNode, public set: DrumSet) {}
   async load() {
     const k = KITS.find(k => k.id === this.set.kit) ?? KITS[0]; const jobs: Promise<any>[] = []
-    this.banks = (await Promise.all(k.banks.map(b => loadBank(b))))
-    if (/^s1/.test(this.set.snare)) jobs.push(loadBank('kit-snares').then(b => { this.snares = b })); if (this.set.snare === 'off') jobs.push(loadBank('kit-jazz').then(b => { this.snares = b })); if (this.set.snare === 'tight' || this.set.snare === 'dry') jobs.push(loadBank('kit-rock').then(b => { this.snares = b })); jobs.push(loadBank('kit-china').then(b => { this.china = b }).catch(() => {}), loadBank('perc').then(b => { this.perc = b })); await Promise.all(jobs)
+    // everything at once; a kit still plays when only the extras (percussion, China, other snares) are missing
+    jobs.push(Promise.all(k.banks.map(b => loadBank(b))).then(b => { this.banks = b }))
+    if (/^s1/.test(this.set.snare)) jobs.push(loadBank('kit-snares').then(b => { this.snares = b })); if (this.set.snare === 'off') jobs.push(loadBank('kit-jazz').then(b => { this.snares = b })); if (this.set.snare === 'tight' || this.set.snare === 'dry') jobs.push(loadBank('kit-rock').then(b => { this.snares = b })); jobs.push(loadBank('kit-china').then(b => { this.china = b }).catch(() => {}), loadBank('perc').then(b => { this.perc = b }).catch(() => {})); await Promise.all(jobs)
   }
   async ready() { await this.load(); await Promise.all([...this.banks, this.snares, this.perc, this.china].map(b => b?.ready)) }
   /** hat: 0 closed tight, 1 wide open. */
